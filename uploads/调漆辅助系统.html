@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>调漆辅助系统 · 交互原型</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 14px; color: #303133; background: #f0f2f5; }
+  /* ── 布局 ── */
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 200px; background: #304156; color: #bfcbd9; overflow-y: auto; }
+  .sidebar .logo { height: 56px; line-height: 56px; text-align: center; color: #fff; font-size: 16px; font-weight: bold; background: #263445; }
+  .sidebar .menu-group { padding: 12px 12px 4px; font-size: 12px; color: #8a9bb0; }
+  .sidebar a { display: block; padding: 12px 20px; color: #bfcbd9; text-decoration: none; cursor: pointer; }
+  .sidebar a:hover { background: #263445; color: #fff; }
+  .sidebar a.active { background: #409eff; color: #fff; }
+  .sidebar .ver { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 11px; color: #6b7c93; }
+  .main { margin-left: 200px; }
+  .header { height: 56px; background: #fff; border-bottom: 1px solid #e6e8eb; display: flex; align-items: center; padding: 0 24px; }
+  .header .crumb { color: #909399; }
+  .header .crumb b { color: #303133; font-weight: normal; }
+  .header .user { margin-left: auto; color: #606266; }
+  .header .user i { display: inline-block; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: #409eff; color: #fff; text-align: center; font-style: normal; margin-right: 8px; }
+  .content { padding: 16px 20px 40px; }
+  /* ── 通用组件 ── */
+  .page { display: none; }
+  .page.show { display: block; }
+  h2.pg-title { font-size: 17px; margin: 4px 0 14px; }
+  .card { background: #fff; border: 1px solid #e6e8eb; border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+  .card h3 { font-size: 14px; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid #409eff; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row31 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tb th { background: #f5f7fa; color: #606266; font-weight: normal; text-align: left; padding: 9px 10px; border-bottom: 1px solid #e6e8eb; white-space: nowrap; }
+  .tb td { padding: 9px 10px; border-bottom: 1px solid #ebeef5; white-space: nowrap; }
+  .tb tr:hover td { background: #f5f7fa; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; line-height: 20px; }
+  .tag.b { background: #ecf5ff; color: #409eff; border: 1px solid #d9ecff; }
+  .tag.g { background: #f0f9eb; color: #67c23a; border: 1px solid #e1f3d8; }
+  .tag.y { background: #fdf6ec; color: #e6a23c; border: 1px solid #faecd8; }
+  .tag.r { background: #fef0f0; color: #f56c6c; border: 1px solid #fde2e2; }
+  .tag.gr { background: #f4f4f5; color: #909399; border: 1px solid #e9e9eb; }
+  .btn { display: inline-block; padding: 8px 16px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font-size: 13px; cursor: pointer; }
+  .btn:hover { color: #409eff; border-color: #c6e2ff; background: #ecf5ff; }
+  .btn.p { background: #409eff; border-color: #409eff; color: #fff; }
+  .btn.p:hover { background: #66b1ff; color: #fff; }
+  .btn.s { padding: 4px 10px; font-size: 12px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+  .toolbar .sp { flex: 1; }
+  input.sel, .tb input { border: 1px solid #dcdfe6; border-radius: 4px; padding: 7px 10px; font-size: 13px; }
+  .fi { margin-bottom: 12px; }
+  .fi label { display: block; color: #606266; margin-bottom: 4px; font-size: 13px; }
+  .fi label em { color: #f56c6c; font-style: normal; margin-right: 2px; }
+  .fi input, .fi select { width: 100%; border: 1px solid #dcdfe6; border-radius: 4px; padding: 8px 10px; font-size: 13px; }
+  .fgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 20px; }
+  .hint { color: #909399; font-size: 12px; margin-top: 4px; }
+  .banner { padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 13px; }
+  .banner.r { background: #fef0f0; color: #c45656; border: 1px solid #fde2e2; }
+  .banner.g { background: #f0f9eb; color: #529b2e; border: 1px solid #e1f3d8; }
+  .banner.y { background: #fdf6ec; color: #b88230; border: 1px solid #faecd8; }
+  .banner b { font-weight: bold; }
+  /* 步骤条 */
+  .steps { display: flex; margin-bottom: 16px; }
+  .steps .st { flex: 1; text-align: center; position: relative; color: #909399; font-size: 13px; padding-bottom: 10px; }
+  .steps .st::before { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: #e4e7ed; }
+  .steps .st:first-child::before { display: none; }
+  .steps .st i { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #e4e7ed; color: #fff; font-style: normal; font-size: 12px; position: relative; z-index: 1; }
+  .steps .st.done { color: #67c23a; } .steps .st.done::before { background: #67c23a; } .steps .st.done i { background: #67c23a; content: "✓"; }
+  .steps .st.cur { color: #409eff; font-weight: bold; } .steps .st.cur::before { background: #409eff; } .steps .st.cur i { background: #409eff; }
+  /* KPI 与图形 */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 16px; }
+  .kpi { background: #fff; border: 1px solid #e6e8eb; border-radius: 4px; padding: 16px; }
+  .kpi .v { font-size: 26px; font-weight: bold; color: #303133; }
+  .kpi .v small { font-size: 13px; color: #909399; font-weight: normal; }
+  .kpi .t { color: #909399; font-size: 13px; margin-top: 4px; }
+  .kpi .d { font-size: 12px; margin-top: 6px; } .kpi .d.up { color: #67c23a; } .kpi .d.dn { color: #f56c6c; }
+  .bars { display: flex; align-items: flex-end; gap: 14px; height: 150px; padding: 10px 6px 0; }
+  .bars .b { flex: 1 1 0; min-width: 0; text-align: center; }
+  .bars .b i { display: block; background: #409eff; border-radius: 2px 2px 0 0; font-style: normal; }
+  .bars .b.warn i { background: #e6a23c; } .bars .b.bad i { background: #f56c6c; }
+  .bars .b .l { font-size: 12px; color: #909399; margin-top: 6px; }
+  .bars .b .p { font-size: 12px; color: #606266; margin-bottom: 4px; }
+  .lab-sw { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #606266; }
+  .lab-sw i { width: 34px; height: 22px; border-radius: 3px; border: 1px solid #dcdfe6; display: inline-block; }
+  /* 时间线 */
+  .tl { position: relative; padding-left: 18px; }
+  .tl::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: #e4e7ed; }
+  .tl .it { position: relative; padding: 8px 0 14px; }
+  .tl .it::before { content: ""; position: absolute; left: -18px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: #c0c4cc; border: 2px solid #fff; }
+  .tl .it.cur::before { background: #409eff; }
+  .tl .it h4 { font-size: 13px; margin-bottom: 4px; }
+  .tl .it .meta { color: #909399; font-size: 12px; }
+  .tl .it .lab { font-family: Consolas, monospace; color: #303133; }
+  /* 推荐 */
+  .reco { border: 1px solid #d9ecff; background: #ecf5ff; border-radius: 6px; padding: 14px 16px; }
+  .reco h4 { color: #409eff; margin-bottom: 8px; font-size: 14px; }
+  .reco .rx { background: #fff; border-radius: 4px; padding: 10px 12px; margin: 8px 0; font-size: 13px; }
+  .reco .rx b { color: #303133; }
+  .note { color: #b88230; font-size: 12px; background: #fdf6ec; border: 1px solid #faecd8; border-radius: 4px; padding: 6px 10px; margin-top: 8px; }
+  .detgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 20px; font-size: 13px; margin-bottom: 10px; }
+  .detgrid .k { color: #909399; }
+  .pager { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; color: #606266; font-size: 13px; }
+  .pager span { padding: 4px 10px; border: 1px solid #dcdfe6; border-radius: 3px; cursor: pointer; }
+  .pager span.cur { background: #409eff; color: #fff; border-color: #409eff; }
+  .foot-note { color: #909399; font-size: 12px; margin-top: 20px; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">调漆辅助</div>
+  <div class="menu-group">一期</div>
+  <a class="active" data-pg="work" onclick="go('work', this)">🖌 调漆工作台</a>
+  <a data-pg="rec" onclick="go('rec', this)">📋 调色记录录入</a>
+  <a data-pg="new" onclick="go('new', this)">🆕 新颜色数据录入</a>
+  <a data-pg="find" onclick="go('find', this)">🔍 查配方</a>
+  <a data-pg="chk" onclick="go('chk', this)">🌡 仪器点检</a>
+  <a data-pg="dash" onclick="go('dash', this)">📊 看板</a>
+  <div class="menu-group">二期</div>
+  <a data-pg="cal" onclick="go('cal', this)">🧪 标定试验管理</a>
+  <a data-pg="bat" onclick="go('bat', this)">🎨 色种与批次</a>
+  <a data-pg="mdl" onclick="go('mdl', this)">🤖 模型版本</a>
+  <div class="ver">原型 v1.1 · 一期 6 页 + 二期 3 页 · 数据为示例</div>
+</div>
+
+<div class="main">
+  <div class="header">
+    <span class="crumb">调漆辅助 / <b id="crumb">调漆工作台</b></span>
+    <span class="user"><i>张</i>张三 · 调漆工 · 喷涂2车间</span>
+  </div>
+  <div class="content">
+
+  <!-- ═══════════ 1 调漆工作台 ═══════════ -->
+  <section class="page show" id="pg-work">
+    <h2 class="pg-title">调漆工作台</h2>
+    <div class="banner g">今日点检：<b>正常</b>（灰瓷板，与基准 ΔE 0.07，2026-12-03 08:12，张三）　|　仪器：TS7700 · SCI · 4mm · D65/10° · 平均 3 次</div>
+    <div class="card">
+      <div class="detgrid">
+        <div><span class="k">调色任务号：</span><b>SKC01-136741-20261203-1</b></div>
+        <div><span class="k">供应商色号：</span>SKC01-136741（金高丽）</div>
+        <div><span class="k">本厂色号：</span>AAL(2)002 · 灰色 · 砂纹</div>
+        <div><span class="k">目标色板：</span>客户封样 BP-0311　<span class="lab-sw"><i style="background:#a8a69e"></i> 64.67 / 0.09 / 1.97</span></div>
+        <div><span class="k">原漆批号：</span>L2612A01 · 桶内 22.4 kg</div>
+        <div><span class="k">当前状态：</span><span class="tag b">纠偏中 · 第 2 轮</span></div>
+      </div>
+      <div class="steps">
+        <div class="st done"><i>✓</i><br>建任务</div>
+        <div class="st done"><i>✓</i><br>测目标板</div>
+        <div class="st done"><i>✓</i><br>原漆素板</div>
+        <div class="st done"><i>✓</i><br>首调</div>
+        <div class="st done"><i>✓</i><br>喷板测色</div>
+        <div class="st cur"><i>6</i><br>纠偏</div>
+        <div class="st"><i>7</i><br>确认</div>
+        <div class="st"><i>8</i><br>归档</div>
+      </div>
+    </div>
+
+    <div class="row31">
+      <div class="card">
+        <h3>纠偏建议（第 3 轮）</h3>
+        <div class="reco">
+          <h4>当前问题：仪器通过（ΔE 0.43 ≤ 1.0），但目视不可接受 —— 偏红</h4>
+          <div class="rx">建议补加：<b>FB-268Y 鲜黄 15 g</b> ＋ 同批原漆（L2612A01）<b>1.0 kg</b> 回退</div>
+          <div class="rx">预期方向：ΔA −0.08、ΔB +0.12、L +0.02　→　预计 <b>ΔE 0.38</b>，目视接近目标</div>
+          <div class="rx">预计加色后桶内：22.4 − 1.0 = <b>21.4 kg</b>　累计加入 <b>360 g</b></div>
+          <div class="note">⚠ 把握：低。本次目标变化量（ΔA −0.08）与现场工艺波动（σΔA 0.15）相当，预测仅供参考，加色后以目视为准。</div>
+          <div style="margin-top:12px">
+            <button class="btn p s">采纳并打印称量单</button>
+            <button class="btn s">修改后采纳</button>
+            <button class="btn s">不采纳，人工调整</button>
+            <button class="btn s" disabled style="opacity:.5">按光谱找最接近历史配方（二期）</button>
+          </div>
+        </div>
+        <h3 style="margin-top:16px">调色过程（本任务 3 次尝试）</h3>
+        <table class="tb">
+          <tr><th>尝试</th><th>类型</th><th>加入</th><th>加色后 L/a/b</th><th>ΔE</th><th>仪器判定</th><th>目视判定</th><th>需调整原因</th></tr>
+          <tr><td>0</td><td>原漆素板</td><td>（不加）</td><td class="lab">66.20 / 0.05 / 2.35</td><td><b>1.58</b></td><td><span class="tag r">超差</span></td><td>不可接受</td><td>偏浅</td></tr>
+          <tr><td>1</td><td>首调</td><td>FB-695B 200g；FB-268Y 100g；砂 1杯</td><td class="lab">64.05 / 0.25 / 1.80</td><td><b>0.66</b></td><td><span class="tag g">容差内</span></td><td>可接受</td><td>无</td></tr>
+          <tr style="background:#f5f7fa"><td>2</td><td>补调</td><td>SKC01-2622 0.05公斤</td><td class="lab">64.30 / 0.12 / 1.90</td><td><b>0.43</b></td><td><span class="tag g">容差内</span></td><td><b>不可接受</b></td><td><span class="tag r">偏红</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="card">
+          <h3>色板对比（示意）</h3>
+          <div style="display:flex; flex-direction:column; gap:12px">
+            <div class="lab-sw" style="font-size:13px"><i style="background:#a8a69e; width:64px; height:40px"></i><div>目标板<br>64.67 / 0.09 / 1.97</div></div>
+            <div class="lab-sw" style="font-size:13px"><i style="background:#a8a096; width:64px; height:40px"></i><div>当前（尝试2）<br>64.30 / 0.12 / 1.90<br><span class="tag r" style="margin-top:2px">偏红 ΔE 0.43</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>ΔE 走势</h3>
+          <div class="bars" style="height:120px">
+            <div class="b bad"><i style="height:96px"></i><div class="p">1.58</div><div class="l">素板</div></div>
+            <div class="b"><i style="height:40px"></i><div class="p">0.66</div><div class="l">首调</div></div>
+            <div class="b"><i style="height:26px"></i><div class="p">0.43</div><div class="l">尝试2</div></div>
+          </div>
+          <div class="hint">合格线 ΔE ≤ 1.0（仪器口径）；最终以目视为准。</div>
+        </div>
+        <div class="card">
+          <h3>本任务资料</h3>
+          <div class="hint" style="line-height:2">
+            历史确认配方：FB-695B 200g ＋ FB-268Y 100g（6 次确认）<br>
+            目标板历史：64.67 / 0.09 / 1.97（中位，n=9）<br>
+            原漆历史：65.9 / 0.1 / 2.1（中位，n=7）　本次 66.20 → 正常<br>
+            判定人：李四
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 2 调色记录录入 ═══════════ -->
+  <section class="page" id="pg-rec">
+    <h2 class="pg-title">调色记录录入</h2>
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn p">＋ 新建调漆任务</button>
+        <button class="btn">⬆ 导入 Excel（采集模板）</button>
+        <button class="btn">⬆ 导入 SQCX 导出文件</button>
+        <button class="btn">⬇ 导出</button>
+        <span class="sp"></span>
+        <input class="sel" placeholder="搜任务号 / 色号 / 日期" style="width:220px">
+        <select class="sel"><option>全部状态</option><option>进行中</option><option>已确认</option></select>
+        <button class="btn s p">查询</button>
+      </div>
+      <table class="tb">
+        <tr><th>调色任务号</th><th>尝试</th><th>类型</th><th>记录日期</th><th>供应商色号</th><th>目标 L/a/b</th><th>加色后 L/a/b</th><th>ΔE</th><th>仪器判定</th><th>目视</th><th>确认</th><th>完整性检查</th><th>操作</th></tr>
+        <tr><td rowspan="3">SKC01-136741-20261203-1</td><td>0</td><td>原漆素板</td><td>12-03 08:40</td><td>SKC01-136741</td><td class="lab">64.67/0.09/1.97</td><td class="lab">66.20/0.05/2.35</td><td><b>1.58</b></td><td><span class="tag r">超差</span></td><td>不可接受</td><td>否</td><td><span class="tag g">OK</span></td><td><a href="javascript:void(0)" onclick="go('work')">工作台</a></td></tr>
+        <tr><td>1</td><td>首调</td><td>12-03 09:25</td><td>SKC01-136741</td><td class="lab">64.67/0.09/1.97</td><td class="lab">64.05/0.25/1.80</td><td><b>0.66</b></td><td><span class="tag g">容差内</span></td><td>可接受</td><td>否</td><td><span class="tag g">OK</span></td><td><a href="javascript:void(0)" onclick="go('work')">工作台</a></td></tr>
+        <tr style="background:#f5f7fa"><td>2</td><td>补调</td><td>12-03 10:05</td><td>SKC01-136741</td><td class="lab">64.67/0.09/1.97</td><td class="lab">64.30/0.12/1.90</td><td><b>0.43</b></td><td><span class="tag g">容差内</span></td><td>不可接受</td><td>否</td><td><span class="tag g">OK</span></td><td><a href="javascript:void(0)" onclick="go('work')">工作台</a></td></tr>
+        <tr><td>SKC01-999999-20261203-1</td><td>0</td><td>原漆素板</td><td>12-03 09:10</td><td>SKC01-999999 <span class="tag y">新色号</span></td><td class="lab">—</td><td class="lab">52.10/1.20/3.30</td><td>—</td><td>—</td><td>—</td><td>否</td><td><span class="tag r">[缺色系] [缺目标色板LAB]</span></td><td><a href="javascript:void(0)" onclick="go('new')">补档案</a></td></tr>
+        <tr><td>AAL02-20261203-1</td><td>0</td><td>原漆素板</td><td>12-03 08:55</td><td>AAL02-X</td><td class="lab">48.40/3.69/6.32</td><td class="lab">48.40/3.69/6.32</td><td><b>0.00</b></td><td><span class="tag g">容差内</span></td><td>接近</td><td>否</td><td><span class="tag r">[当天未做仪器点检]</span></td><td><a href="javascript:void(0)" onclick="go('chk')">去点检</a></td></tr>
+        <tr><td>SKC01-190028-20261202-2</td><td>1</td><td>首调</td><td>12-02 14:20</td><td>SKC01-190028</td><td class="lab">71.30/0.45/4.10</td><td class="lab">71.05/0.40/4.02</td><td><b>0.31</b></td><td><span class="tag g">容差内</span></td><td>接近</td><td><span class="tag g">是</span></td><td><span class="tag g">OK</span></td><td><a href="javascript:void(0)">详情</a></td></tr>
+        <tr><td>SKC01-224801-20261202-1</td><td>1</td><td>首调</td><td>12-02 10:12</td><td>SKC01-224801</td><td class="lab">38.60/1.10/8.20</td><td class="lab">39.90/0.90/7.60</td><td><b>1.52</b></td><td><span class="tag r">超差</span></td><td>不可接受</td><td>否</td><td><span class="tag g">OK</span></td><td><a href="javascript:void(0)">详情</a></td></tr>
+      </table>
+      <div class="pager"><span>«</span><span class="cur">1</span><span>2</span><span>3</span><span>…</span><span>»</span></div>
+      <div class="hint">字段与《调漆原始数据采集模板》一致；完整性检查规则相同（必填、当天点检、配方明细可换算等）。导入时未通过检查的行标红，不入模型库。</div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 3 新颜色数据录入 ═══════════ -->
+  <section class="page" id="pg-new">
+    <h2 class="pg-title">新颜色数据录入</h2>
+    <div class="banner y">新色号 SKC01-999999 不在色号档案，请先补全下面信息。<b>金高丽体系已做过标定，建档后可用“新色号首调推荐”（二期）</b>；当前按“最近邻历史配方 + 首喷后纠偏”执行。</div>
+    <div class="card">
+      <h3>一、色号档案</h3>
+      <div class="fgrid">
+        <div class="fi"><label><em>*</em>供应商名称</label><select><option>金高丽</option><option>氟邦</option><option>自调漆</option></select></div>
+        <div class="fi"><label><em>*</em>供应商色号</label><input value="SKC01-999999"></div>
+        <div class="fi"><label>本厂色号</label><input placeholder="有就填"></div>
+        <div class="fi"><label><em>*</em>色系</label><select><option>请选择</option><option>灰色</option><option>白色</option><option>蓝色</option></select></div>
+        <div class="fi"><label><em>*</em>色类</label><select><option>素色</option><option>砂纹</option></select></div>
+        <div class="fi"><label><em>*</em>颜色名</label><input placeholder="如 浅灰"></div>
+        <div class="fi"><label><em>*</em>表面效果</label><select><option>砂纹</option><option>平光</option><option>消光</option></select></div>
+        <div class="fi"><label>光泽要求</label><input placeholder="如 60° 光泽 30±5"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>二、目标色板（首次实测，测 3 次取平均）</h3>
+      <div class="fgrid">
+        <div class="fi"><label><em>*</em>目标色板来源</label><select><option>客户样板</option><option>客户封样</option><option>标准板</option></select></div>
+        <div class="fi"><label>色板编号</label><input placeholder="如 BP-1024"></div>
+        <div class="fi"><label><em>*</em>L</label><input placeholder="64.67"></div>
+        <div class="fi"><label><em>*</em>a</label><input placeholder="0.09"></div>
+        <div class="fi"><label><em>*</em>b</label><input placeholder="1.97"></div>
+        <div class="fi"><label>测色日期</label><input placeholder="2026-12-03"></div>
+        <div class="fi"><label>测量人</label><input placeholder="张三"></div>
+      </div>
+      <div class="hint">仪器：TS7700 · SCI · 4mm（点检正常）；以后每个任务重测这块板，与首次值差 ΔE&gt;0.5 时提示色板老化/更换。</div>
+    </div>
+    <div class="card">
+      <h3>三、涂层体系与首调方式</h3>
+      <div class="fgrid">
+        <div class="fi"><label><em>*</em>底漆</label><select><option>H001</option><option>纯白底</option><option>无底漆</option></select></div>
+        <div class="fi"><label><em>*</em>面漆类型</label><select><option>纯面</option><option>清漆</option></select></div>
+        <div class="fi"><label><em>*</em>是否罩光</label><select><option>否</option><option>是</option></select></div>
+        <div class="fi"><label>回收漆配比</label><input placeholder="如 3:1"></div>
+      </div>
+      <div class="hint">首调方式：<span class="tag b">已标定体系 → 可用首调推荐（二期）</span>　未标定体系 → 系统给“最接近的历史配方”，标注低把握，以首喷后纠偏为准。</div>
+    </div>
+    <div class="card">
+      <h3>四、确认配方（调好后再回填）</h3>
+      <table class="tb" style="width:70%">
+        <tr><th>类别</th><th>编码</th><th>数量</th><th>单位</th><th>折算克数</th></tr>
+        <tr><td>色种</td><td><select style="width:90%"><option>请选择</option></select></td><td><input style="width:80px" placeholder="200"></td><td>克</td><td>—</td></tr>
+        <tr><td>色种</td><td><select style="width:90%"><option>请选择</option></select></td><td><input style="width:80px" placeholder="100"></td><td>克</td><td>—</td></tr>
+      </table>
+      <div style="margin-top:14px">
+        <button class="btn p">保存档案</button>
+        <button class="btn">保存并建调漆任务</button>
+        <button class="btn">取消</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 4 查配方 ═══════════ -->
+  <section class="page" id="pg-find">
+    <h2 class="pg-title">查配方</h2>
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn p" id="tab1" onclick="ftab(1)">按色号查</button>
+        <button class="btn" id="tab2" onclick="ftab(2)">按目标 LAB 找最近配方</button>
+        <span class="sp"></span>
+        <button class="btn">⬇ 导出查询结果</button>
+      </div>
+
+      <div id="ftab1">
+        <div class="toolbar">
+          <input class="sel" placeholder="供应商色号 / 本厂色号" style="width:220px" value="">
+          <select class="sel"><option>全部供应商</option><option>金高丽</option><option>氟邦</option></select>
+          <select class="sel"><option>全部色系</option><option>灰色</option><option>白色</option></select>
+          <select class="sel"><option>全部表面效果</option><option>砂纹</option><option>平光</option></select>
+          <button class="btn s p">查询</button>
+        </div>
+        <table class="tb">
+          <tr><th>供应商色号</th><th>本厂色号</th><th>色系 / 颜色</th><th>表面效果</th><th>确认配方（出现最多）</th><th>确认次数</th><th>最近确认</th><th>历史型材 ΔE 中位</th><th>操作</th></tr>
+          <tr><td>SKC01-136741</td><td>AAL(2)002</td><td>灰色 / 浅灰</td><td>砂纹</td><td>FB-695B 200g ＋ FB-268Y 100g（补调 SKC01-2622 0.05kg）</td><td>6</td><td>2026-11-27</td><td><span class="tag g">0.52</span></td><td><a href="javascript:void(0)" onclick="go('work')">用作任务</a>　<a href="javascript:void(0)">历史</a></td></tr>
+          <tr><td>SKC01-190028</td><td>AAL(2)004</td><td>灰色 / 中灰</td><td>平光</td><td>FB-695B 400g ＋ SKC01-2622 50g</td><td>4</td><td>2026-12-02</td><td><span class="tag g">0.48</span></td><td><a href="javascript:void(0)">用作任务</a>　<a href="javascript:void(0)">历史</a></td></tr>
+          <tr><td>SKC01-224801</td><td>AAL(2)011</td><td>蓝色 / 深蓝</td><td>砂纹</td><td>SKC01-2483 300g ＋ FB-695B 100g</td><td>3</td><td>2026-11-15</td><td><span class="tag y">0.81</span></td><td><a href="javascript:void(0)">用作任务</a>　<a href="javascript:void(0)">历史</a></td></tr>
+          <tr><td>SKC01-999999</td><td>—</td><td><span class="tag y">新色号</span></td><td>砂纹</td><td>暂无确认配方</td><td>—</td><td>—</td><td>—</td><td><a href="javascript:void(0)" onclick="go('new')">补档案</a></td></tr>
+        </table>
+        <div class="hint">“用作任务”会把确认配方带入调漆工作台，并按本次目标板、原漆素板的实测值自动校正首调克数（校正逻辑见方案 6.2）。</div>
+      </div>
+
+      <div id="ftab2" style="display:none">
+        <div class="toolbar">
+          <span style="color:#606266">目标 LAB：</span>
+          <input class="sel" style="width:90px" value="64.50" title="L"><input class="sel" style="width:90px" value="0.10" title="a"><input class="sel" style="width:90px" value="2.00" title="b">
+          <select class="sel"><option>砂纹</option><option>平光</option></select>
+          <button class="btn s p">查找最接近的历史配方</button>
+        </div>
+        <table class="tb">
+          <tr><th>#</th><th>供应商色号</th><th>配方</th><th>历史结果（型材 − 现场板）</th><th>相似度</th><th>说明</th></tr>
+          <tr><td>1</td><td>SKC01-136741</td><td>FB-695B 200g ＋ FB-268Y 100g</td><td><span class="tag g">ΔE 中位 0.52</span></td><td><b>ΔE 0.18</b></td><td><span class="tag b">推荐</span> 同为砂纹、金高丽体系</td></tr>
+          <tr><td>2</td><td>SKC01-190028</td><td>FB-695B 400g ＋ SKC01-2622 50g</td><td><span class="tag g">ΔE 中位 0.48</span></td><td><b>ΔE 0.61</b></td><td>平光，需换砂纹工艺验证</td></tr>
+          <tr><td>3</td><td>AAL(3)T26870-T</td><td>FB-268Y 150g ＋ SKC01-2622 0.05kg</td><td><span class="tag y">ΔE 中位 1.15</span></td><td><b>ΔE 1.42</b></td><td>超出合格线，仅参考</td></tr>
+        </table>
+        <div class="hint">相似度按目标板 LAB 与历史目标板 LAB 的 ΔE 计；选中后同样先喷原漆素板，再由纠偏引擎校正。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 5 仪器点检 ═══════════ -->
+  <section class="page" id="pg-chk">
+    <h2 class="pg-title">仪器点检</h2>
+    <div class="banner g"><b>今日（2026-12-03）已点检：正常。</b>灰瓷板 与基准 ΔE 0.07 ≤ 0.2，可以测色。</div>
+    <div class="row2">
+      <div class="card">
+        <h3>今日点检录入（每天第一次测色前）</h3>
+        <div class="detgrid" style="grid-template-columns:1fr 1fr">
+          <div><span class="k">仪器：</span>TS7700（出厂编号 TS77-0123）</div>
+          <div><span class="k">设置：</span>SCI · 4mm · D65/10° · 平均 3 次</div>
+        </div>
+        <div class="fgrid" style="grid-template-columns:repeat(5,1fr)">
+          <div class="fi"><label><em>*</em>点检板</label><select><option>灰瓷板</option><option>米色瓷板</option></select></div>
+          <div class="fi"><label><em>*</em>L</label><input id="ckL" value="62.34"></div>
+          <div class="fi"><label><em>*</em>a</label><input id="ckA" value="0.53"></div>
+          <div class="fi"><label><em>*</em>b</label><input id="ckB" value="1.15"></div>
+          <div class="fi"><label><em>*</em>点检人</label><input value="张三"></div>
+        </div>
+        <div class="hint">基准：灰瓷板 62.31 / 0.52 / 1.14（首次读数，2026-11-27）。测 3 次取平均；阈值 0.2，超过显示“偏差大”，先重新黑白校正再复测，仍超差就报修。</div>
+        <div style="margin-top:10px"><button class="btn p s" onclick="addChk()">提交点检</button></div>
+        <div id="ckMsg" class="hint" style="margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <h3>仪器设置（档案）</h3>
+        <div class="hint" style="line-height:2.2; font-size:13px">
+          型号：3nh（三恩时）TS7700<br>
+          记录模式：<b>SCI</b>（已确认，不要改）<br>
+          测量口径：<b>4mm(SAV)</b>（已确认，不要改）<br>
+          光源/观察者：D65/10°（待确认，看主菜单“光源设置”）<br>
+          平均测量：3 次（主菜单“平均测量”）<br>
+          生效日期：2026-12-01　|　<span class="tag y">年度检定提醒：2027-12 前</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>点检记录</h3>
+      <table class="tb">
+        <tr><th>点检日期</th><th>点检板</th><th>L</th><th>a</th><th>b</th><th>与基准 ΔE</th><th>结论</th><th>点检人</th><th>处理</th></tr>
+        <tr><td>2026-12-03</td><td>灰瓷板</td><td>62.34</td><td>0.53</td><td>1.15</td><td><b>0.05</b></td><td><span class="tag g">正常</span></td><td>张三</td><td>—</td></tr>
+        <tr><td>2026-12-02</td><td>灰瓷板</td><td>62.36</td><td>0.50</td><td>1.10</td><td><b>0.07</b></td><td><span class="tag g">正常</span></td><td>张三</td><td>—</td></tr>
+        <tr><td>2026-12-01</td><td>灰瓷板</td><td>62.30</td><td>0.52</td><td>1.14</td><td><b>0.01</b></td><td><span class="tag g">正常</span></td><td>张三</td><td>—</td></tr>
+        <tr><td>2026-11-30</td><td>灰瓷板</td><td>62.70</td><td>0.80</td><td>1.40</td><td><b>0.55</b></td><td><span class="tag r">偏差大</span></td><td>张三</td><td>重新黑白校正后复测</td></tr>
+        <tr><td>2026-11-30</td><td>灰瓷板</td><td>62.33</td><td>0.54</td><td>1.16</td><td><b>0.03</b></td><td><span class="tag g">正常</span></td><td>张三</td><td>复测正常</td></tr>
+        <tr><td>2026-11-28</td><td>灰瓷板</td><td>62.36</td><td>0.50</td><td>1.10</td><td><b>0.07</b></td><td><span class="tag g">正常</span></td><td>张三</td><td>—</td></tr>
+        <tr><td>2026-11-27</td><td>灰瓷板</td><td>62.31</td><td>0.52</td><td>1.14</td><td><b>基准</b></td><td><span class="tag b">基准</span></td><td>张三</td><td>新板建档</td></tr>
+      </table>
+      <div id="ckNew"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 6 看板 ═══════════ -->
+  <section class="page" id="pg-dash">
+    <h2 class="pg-title">看板（2026-12 月 · 截至今日）</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="v">32</div><div class="t">本月调色任务</div><div class="d up">▲ 上月同期 28</div></div>
+      <div class="kpi"><div class="v">96<small>%</small></div><div class="t">记录完整率</div><div class="d">目标 ≥ 95%</div></div>
+      <div class="kpi"><div class="v">100<small>%</small></div><div class="t">点检覆盖率</div><div class="d">目标 ≥ 95%</div></div>
+      <div class="kpi"><div class="v">0.88</div><div class="t">首试 ΔE 中位</div><div class="d up">▲ 基线 0.91</div></div>
+      <div class="kpi"><div class="v">78<small>%</small></div><div class="t">一轮纠偏后 ΔE≤1.0</div><div class="d">目标 ≥ 80%</div></div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <h3>试板 ΔE 分布（本月 68 次测量）</h3>
+        <div class="bars">
+          <div class="b"><i style="height:114px"></i><div class="p">38%</div><div class="l">≤0.5</div></div>
+          <div class="b"><i style="height:123px"></i><div class="p">41%</div><div class="l">0.5～1.0</div></div>
+          <div class="b warn"><i style="height:42px"></i><div class="p">14%</div><div class="l">1.0～1.5</div></div>
+          <div class="b bad"><i style="height:21px"></i><div class="p">7%</div><div class="l">＞1.5</div></div>
+        </div>
+        <div class="hint">仪器口径 ΔE（型材验收另计，最终以目视为准）。</div>
+      </div>
+      <div class="card">
+        <h3>每任务试喷次数</h3>
+        <div class="bars">
+          <div class="b"><i style="height:105px"></i><div class="p">35%</div><div class="l">1 次</div></div>
+          <div class="b"><i style="height:132px"></i><div class="p">44%</div><div class="l">2 次</div></div>
+          <div class="b warn"><i style="height:48px"></i><div class="p">16%</div><div class="l">3 次</div></div>
+          <div class="b bad"><i style="height:15px"></i><div class="p">5%</div><div class="l">＞3 次</div></div>
+        </div>
+        <div class="hint">试点基线（纯人工）：1 次 12%、2 次 47%、3 次 31%、＞3 次 10%。</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <h3>需要处理</h3>
+        <table class="tb">
+          <tr><th>类型</th><th>内容</th><th>时间</th><th>状态</th></tr>
+          <tr><td><span class="tag r">点检</span></td><td>11-30 点检偏差大 0.55，重新校正后复测正常</td><td>11-30</td><td>已闭环</td></tr>
+          <tr><td><span class="tag y">纠偏</span></td><td>任务 AAL02-20261203-1 已纠偏 2 轮，仍未达标</td><td>12-03</td><td><a href="javascript:void(0)">转工艺员处理</a></td></tr>
+          <tr><td><span class="tag b">新色号</span></td><td>SKC01-999999 档案待补（缺色系、目标板 LAB）</td><td>12-03</td><td><a href="javascript:void(0)" onclick="go('new')">去补录</a></td></tr>
+          <tr><td><span class="tag b">新色号</span></td><td>SKC01-990031 待工艺员确认首调方式</td><td>12-02</td><td>待确认</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>本月高频色号 TOP5</h3>
+        <table class="tb">
+          <tr><th>色号</th><th>任务数</th><th>首试 ΔE 中位</th><th>一轮达标</th><th>确认配方</th></tr>
+          <tr><td>SKC01-136741 浅灰砂纹</td><td>12</td><td>0.62</td><td><span class="tag g">92%</span></td><td>稳定</td></tr>
+          <tr><td>SKC01-190028 中灰</td><td>9</td><td>0.55</td><td><span class="tag g">89%</span></td><td>稳定</td></tr>
+          <tr><td>SKC01-248301 米白</td><td>7</td><td>0.71</td><td><span class="tag g">86%</span></td><td>稳定</td></tr>
+          <tr><td>SKC01-224801 深蓝砂纹</td><td>5</td><td>1.02</td><td><span class="tag y">60%</span></td><td>建议复标</td></tr>
+          <tr><td>AAL(3)T26870-T</td><td>4</td><td>1.18</td><td><span class="tag r">50%</span></td><td>建议复标</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 7 标定试验管理（二期） ═══════════ -->
+  <section class="page" id="pg-cal">
+    <h2 class="pg-title">标定试验管理</h2>
+    <div class="banner y">实验全程固定 <b>SCI · 4mm</b>，当天先做「仪器点检」；做“3 点极差”判据时把仪器的平均测量<b>临时设为 1 次</b>，做完改回 3。反射率不手抄：SQCX 导出后从这里导入。</div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">47<small> / 109</small></div><div class="t">必做板进度（已测）</div><div class="d">最坏计划 173 块</div></div>
+      <div class="kpi"><div class="v">18<small> / 34</small></div><div class="t">A 批 · 主体系全档</div><div class="d">金高丽 × 7 色相</div></div>
+      <div class="kpi"><div class="v">12<small> / 32</small></div><div class="t">B 批 · 跨体系筛选</div><div class="d">6 个体系</div></div>
+      <div class="kpi"><div class="v">7<small> / 7</small></div><div class="t">B0 · 各体系原漆</div><div class="d up">▲ 已完成</div></div>
+      <div class="kpi"><div class="v">0<small> / 20</small></div><div class="t">E 批 · 盲测验收</div><div class="d">待 A、B 批通过</div></div>
+    </div>
+    <div class="card">
+      <h3>批次判据看板</h3>
+      <table class="tb">
+        <tr><th>批次</th><th>判据</th><th>通过线</th><th>实测</th><th>结论</th><th>含义 / 下一步</th></tr>
+        <tr><td>G0 遮盖力</td><td>常规膜厚 max|ΔR|</td><td>≤ 0.02</td><td><b>0.014</b></td><td><span class="tag g">通过</span></td><td>走单常数 K/S 模型，A 批维持 34 块</td></tr>
+        <tr><td>A 全档</td><td>各色相 K/S~浓度 线性 R²</td><td>≥ 0.98</td><td>已测 4 相：0.986～0.997</td><td><span class="tag b">进行中</span></td><td>黄色 0.986 压线，先查膜厚与称量再复测</td></tr>
+        <tr><td>B 筛选</td><td>与主体系 K/S 偏差</td><td>≤ 15%</td><td>已测 12 组，10 组通过</td><td><span class="tag b">进行中</span></td><td>2 组超差 → 自动生成 C 批补档（低/高档）</td></tr>
+        <tr><td>D1 重复性</td><td>复板间 ΔE</td><td>≤ 0.30</td><td><b>0.22</b>（3 复板）</td><td><span class="tag g">通过</span></td><td>同板 3 点极差 0.09（判据已放宽到 0.2）</td></tr>
+        <tr><td>D2 单常数</td><td>两基底斜率偏差</td><td>≤ 15%</td><td><b>9%</b></td><td><span class="tag g">通过</span></td><td>黑/白底增益共用一套</td></tr>
+        <tr><td>E 盲测</td><td>ΔE 中位 / P90</td><td>≤ 0.50 / ≤ 1.00</td><td>—</td><td><span class="tag gr">未开始</span></td><td>A、B 批全部通过后执行 20 块盲测</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>板件清单（示例 8 / 109）</h3>
+      <div class="toolbar">
+        <button class="btn p">⬆ 导入 SQCX 反射率</button>
+        <button class="btn">⬆ 导入板件记录表</button>
+        <button class="btn">＋ 增补混合验证批（16～24 块）</button>
+        <span class="sp"></span>
+        <select class="sel"><option>全部批次</option><option>G0</option><option>A</option><option>B0</option><option>B</option><option>C</option><option>D1</option><option>D2</option><option>E</option></select>
+        <select class="sel"><option>全部状态</option><option>待喷</option><option>已喷</option><option>已测</option><option>已提交</option><option>作废</option></select>
+      </div>
+      <table class="tb">
+        <tr><th>板号</th><th>批次</th><th>供应商体系</th><th>色种</th><th>色相</th><th>档序</th><th>加入量(g)</th><th>膜厚(μm)</th><th>状态</th><th>K/S R²</th><th>备注</th></tr>
+        <tr><td>A-BASE</td><td>A</td><td>金高丽</td><td>—</td><td>基准</td><td>0</td><td>0</td><td>—</td><td><span class="tag g">已测</span></td><td>—</td><td>0 克基线</td></tr>
+        <tr><td>A-BK-03</td><td>A</td><td>金高丽</td><td>BK</td><td>黑</td><td>3</td><td>400</td><td>38</td><td><span class="tag g">已测</span></td><td>0.993</td><td></td></tr>
+        <tr><td>A-YE-02</td><td>A</td><td>金高丽</td><td>YE</td><td>黄</td><td>2</td><td>150</td><td>36</td><td><span class="tag g">已测</span></td><td>0.986</td><td>压线，待复测</td></tr>
+        <tr><td>A-PU-01</td><td>A</td><td>金高丽</td><td>PU</td><td>紫</td><td>1</td><td>5</td><td>—</td><td><span class="tag y">待喷</span></td><td>—</td><td>紫仅 3 档（历史 9 条）</td></tr>
+        <tr><td>B0-PPG</td><td>B0</td><td>PPG</td><td>—</td><td>基准</td><td>0</td><td>0</td><td>—</td><td><span class="tag g">已测</span></td><td>—</td><td>本体系 0 克基线</td></tr>
+        <tr><td>B-FT-YE</td><td>B</td><td>氟特</td><td>YE</td><td>黄</td><td>3</td><td>300</td><td>37</td><td><span class="tag g">已测</span></td><td>—</td><td>与主体系偏差 8%，可复用</td></tr>
+        <tr><td>B-WS-BL</td><td>B</td><td>威士伯</td><td>BL</td><td>蓝</td><td>3</td><td>200</td><td>—</td><td><span class="tag r">超差</span></td><td>—</td><td>偏差 19% → 进 C 批补 C-WS-BL-L / H</td></tr>
+        <tr><td>D1-R1</td><td>D1</td><td>金高丽</td><td>BK</td><td>黑</td><td>3</td><td>400</td><td>38</td><td><span class="tag g">已测</span></td><td>—</td><td>复板 1 / 3</td></tr>
+      </table>
+      <div class="pager"><span>«</span><span class="cur">1</span><span>2</span><span>…</span><span>14</span><span>»</span></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 8 色种与批次（二期） ═══════════ -->
+  <section class="page" id="pg-bat">
+    <h2 class="pg-title">色种与批次</h2>
+    <div class="banner y"><b>待核实：</b>“紫色色种”原表编码与深蓝 SKC01-2248 重号，核实前请勿用它录入配方。</div>
+    <div class="card">
+      <h3>色种字典（47 种，示例 8 条）</h3>
+      <div class="toolbar">
+        <button class="btn p">＋ 新增色种</button>
+        <input class="sel" placeholder="搜编码 / 名称 / 常见叫法" style="width:220px">
+        <select class="sel"><option>全部类型</option><option>素色</option><option>珠光</option><option>银粉</option></select>
+        <select class="sel"><option>全部体系</option><option>金高丽</option><option>氟邦</option><option>氟特</option></select>
+        <button class="btn s p">查询</button>
+      </div>
+      <table class="tb">
+        <tr><th>编码</th><th>名称</th><th>类型</th><th>体系</th><th>单体 L/a/b</th><th>常见叫法（待核实）</th><th>响应系数来源</th><th>状态</th></tr>
+        <tr><td>FB-695B</td><td>黑</td><td>素色</td><td>氟邦</td><td class="lab">31.20 / 0.40 / -1.60</td><td>黑、氟邦黑</td><td><span class="tag g">同体系标定</span></td><td>启用</td></tr>
+        <tr><td>SKC01-2708</td><td>KGE 黑</td><td>素色</td><td>金高丽</td><td class="lab">30.85 / 0.35 / -1.42</td><td>2708、SCK01-2708</td><td><span class="tag g">同体系标定</span></td><td>启用</td></tr>
+        <tr><td>FB-268Y</td><td>鲜黄</td><td>素色</td><td>氟邦</td><td class="lab">78.40 / 4.10 / 68.20</td><td>黄、268、268Y</td><td><span class="tag b">历史回归</span></td><td>启用</td></tr>
+        <tr><td>SKC01-2622</td><td>铁红</td><td>素色</td><td>金高丽</td><td class="lab">44.60 / 26.30 / 22.10</td><td>红</td><td><span class="tag g">同体系标定</span></td><td>启用</td></tr>
+        <tr><td>SKC01-2162</td><td>白</td><td>素色</td><td>金高丽</td><td class="lab">95.10 / -0.20 / 1.10</td><td>白、2162</td><td><span class="tag b">跨体系借用</span></td><td>启用</td></tr>
+        <tr><td>FB-8305D</td><td>青黄珠光</td><td>珠光</td><td>氟邦</td><td class="lab">77.21 / 5.11 / 60.90</td><td>—</td><td><span class="tag gr">暂无（范围外）</span></td><td>启用</td></tr>
+        <tr><td>FT-B23</td><td>FT 黑</td><td>素色</td><td>氟特</td><td class="lab">待补测</td><td>FT 黑</td><td><span class="tag b">历史回归</span></td><td>启用</td></tr>
+        <tr><td>待核实-紫色</td><td>紫</td><td>素色</td><td>金高丽</td><td class="lab">—</td><td>紫</td><td><span class="tag gr">暂无</span></td><td><span class="tag y">编码待核实</span></td></tr>
+      </table>
+      <div class="hint">“响应系数来源”对应方案 6.3 的使用顺序：本次自校准 ＞ 同体系标定 ＞ 历史回归 ＞ 跨体系借用；点击编码可看该色种的响应曲线和精度。</div>
+    </div>
+    <div class="card">
+      <h3>色种批号台账（每进一批做 1 块验证板）</h3>
+      <div class="toolbar">
+        <button class="btn p">＋ 新批次登记</button>
+        <button class="btn">生成批次验证板任务</button>
+        <span class="sp"></span>
+        <span style="color:#606266;font-size:13px">处理规则：偏差 ≤5% 直接入库；5～10% 记批次系数；＞10% 重新标定或拒收</span>
+      </div>
+      <table class="tb">
+        <tr><th>供应商体系</th><th>色相</th><th>批号</th><th>进厂日期</th><th>验证板</th><th>K/S 偏差</th><th>处理</th><th>批次系数已更新</th></tr>
+        <tr><td>金高丽</td><td>黑</td><td>L2611B02</td><td>2026-12-01</td><td>V-1201-01</td><td><b>+3%</b></td><td><span class="tag g">直接入库</span></td><td>—</td></tr>
+        <tr><td>金高丽</td><td>黄</td><td>L2611Y01</td><td>2026-11-20</td><td>V-1120-03</td><td><b>+7%</b></td><td><span class="tag y">记批次系数 ×0.93</span></td><td><span class="tag g">是</span></td></tr>
+        <tr><td>氟特</td><td>白</td><td>FT-W-114</td><td>2026-11-28</td><td>待喷</td><td>—</td><td><span class="tag b">验证中</span></td><td>—</td></tr>
+        <tr><td>威士伯</td><td>蓝</td><td>WS-B-07</td><td>2026-11-15</td><td>V-1115-02</td><td><b>+12%</b></td><td><span class="tag r">重新标定（进 C 批）</span></td><td>部分</td></tr>
+        <tr><td>金高丽</td><td>红</td><td>L2610R03</td><td>2026-10-18</td><td>V-1018-01</td><td><b>+2%</b></td><td><span class="tag g">直接入库</span></td><td>—</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ 9 模型版本（二期） ═══════════ -->
+  <section class="page" id="pg-mdl">
+    <h2 class="pg-title">模型版本</h2>
+    <div class="row31">
+      <div class="card">
+        <h3>当前版本：v0.3（2026-12-01 重估，人工审核通过）</h3>
+        <div class="detgrid" style="grid-template-columns:repeat(3,1fr)">
+          <div><span class="k">训练数据：</span>2026-02 ～ 2026-11（含 P1 已完成批次）</div>
+          <div><span class="k">纠偏预测偏差：</span>MAE <b>0.21</b>（留出验证）</div>
+          <div><span class="k">新色号盲测：</span>ΔE 中位 <b>0.46</b> / P90 <b>0.92</b></div>
+        </div>
+        <div class="detgrid" style="grid-template-columns:1.2fr 1fr 1fr 1.4fr">
+          <div><span class="k">响应系数来源：</span></div>
+          <div>本次自校准 <b>12</b></div>
+          <div>同体系标定 <b>49</b></div>
+          <div>历史回归 <b>23</b> · 跨体系借用 <b>18</b></div>
+        </div>
+        <h3 style="margin-top:14px">覆盖度（供应商体系 × 色相）</h3>
+        <table class="tb">
+          <tr><th>体系</th><th>黑</th><th>白</th><th>黄</th><th>红</th><th>绿</th><th>蓝</th><th>紫</th></tr>
+          <tr><td>金高丽</td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td></tr>
+          <tr><td>氟邦</td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>氟特</td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>PPG</td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>威士伯</td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag y">补档中</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>阿克苏</td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>深赛尔</td><td><span class="tag gr">无</span></td><td><span class="tag g">标定</span></td><td><span class="tag g">标定</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td></tr>
+          <tr><td>自调漆</td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag b">借用</span></td><td><span class="tag gr">无</span></td><td><span class="tag gr">无</span></td><td><span class="tag gr">无</span></td></tr>
+        </table>
+        <div class="hint">绿 = 同体系标定；蓝 = B 批筛选通过，借用主体系系数；黄 = C 批补档进行中；灰 = 该体系未用过此色相（首调走最近邻历史配方 + 纠偏）。</div>
+        <div style="margin-top:12px">
+          <button class="btn p">触发月度重估</button>
+          <button class="btn">重估预演（不出版本）</button>
+          <button class="btn">导出精度报告</button>
+        </div>
+        <div class="note">自动提示：2026-11-30 仪器点检偏差大（已闭环），11-30 之前的 14 条读数已标记待复核，重估时降权。</div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>精度趋势（近 6 个月）</h3>
+          <div class="bars" style="height:130px">
+            <div class="b"><i style="height:104px"></i><div class="p">0.94</div><div class="l">7月</div></div>
+            <div class="b"><i style="height:99px"></i><div class="p">0.89</div><div class="l">8月</div></div>
+            <div class="b"><i style="height:93px"></i><div class="p">0.84</div><div class="l">9月</div></div>
+            <div class="b"><i style="height:91px"></i><div class="p">0.82</div><div class="l">10月</div></div>
+            <div class="b"><i style="height:88px"></i><div class="p">0.80</div><div class="l">11月</div></div>
+            <div class="b"><i style="height:88px"></i><div class="p">0.80</div><div class="l">12月*</div></div>
+          </div>
+          <div class="hint">首试 ΔE 中位（试板）。＊12 月截至 03 日。</div>
+        </div>
+        <div class="card">
+          <h3>版本历史</h3>
+          <table class="tb">
+            <tr><th>版本</th><th>时间</th><th>数据范围</th><th>盲测 ΔE 中位</th><th>状态</th><th>操作</th></tr>
+            <tr><td>v0.3</td><td>12-01</td><td>02～11 月</td><td><b>0.46</b></td><td><span class="tag g">当前</span></td><td>—</td></tr>
+            <tr><td>v0.2</td><td>11-01</td><td>02～10 月</td><td>0.52</td><td><span class="tag gr">历史</span></td><td><a href="javascript:void(0)">回退</a>　<a href="javascript:void(0)">对比</a></td></tr>
+            <tr><td>v0.1</td><td>10-01</td><td>02～09 月</td><td>0.61</td><td><span class="tag gr">历史</span></td><td><a href="javascript:void(0)">对比</a></td></tr>
+          </table>
+          <div class="hint">验证指标不达标的版本不启用；回退需工艺员确认，操作留痕。</div>
+        </div>
+        <div class="card">
+          <h3>重估触发条件</h3>
+          <div class="hint" style="line-height:2.1; font-size:13px">
+            ① 每月 1 日定期重估；<br>
+            ② 基漆换批（原漆素板偏离历史 ΔE＞1.5）→ 提示复核；<br>
+            ③ 色种批次系数更新 → 对应组合重估；<br>
+            ④ 仪器点检异常后复测仍偏差 → 当段数据降权。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot-note">
+    交互原型仅示意页面布局与流程，数字均为编造示例，不代表真实生产数据。<br>
+    页面最终做在现有 ERP 前端内，菜单挂“调漆辅助”；后端为 Python 单服务（方案 8.3/8.4）。一期 6 个页面 + 二期 3 个页面（标定试验管理、色种与批次、模型版本）已在原型中。
+  </div>
+  </div>
+</div>
+
+<script>
+function go(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('show'));
+  document.getElementById('pg-' + id).classList.add('show');
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const names = { work: '调漆工作台', rec: '调色记录录入', new: '新颜色数据录入', find: '查配方', chk: '仪器点检', dash: '看板', cal: '标定试验管理', bat: '色种与批次', mdl: '模型版本' };
+  document.getElementById('crumb').textContent = names[id];
+  window.scrollTo(0, 0);
+}
+function ftab(n) {
+  document.getElementById('ftab1').style.display = n === 1 ? '' : 'none';
+  document.getElementById('ftab2').style.display = n === 2 ? '' : 'none';
+  document.getElementById('tab1').className = n === 1 ? 'btn p' : 'btn';
+  document.getElementById('tab2').className = n === 2 ? 'btn p' : 'btn';
+}
+function addChk() {
+  const L = parseFloat(document.getElementById('ckL').value || '0');
+  const base = [62.31, 0.52, 1.14];
+  const dev = Math.sqrt((L - base[0]) ** 2);
+  const ok = dev <= 0.2;
+  const tr = document.createElement('table');
+  document.getElementById('ckMsg').innerHTML = ok
+    ? '<span style="color:#67c23a">提交成功（演示）：与基准 ΔE ' + dev.toFixed(2) + ' ≤ 0.2，结论 正常</span>'
+    : '<span style="color:#f56c6c">提交成功（演示）：与基准 ΔE ' + dev.toFixed(2) + ' ＞ 0.2，结论 偏差大 —— 请重新黑白校正后复测，仍超差就报修</span>';
+}
+</script>
+</body>
+</html>

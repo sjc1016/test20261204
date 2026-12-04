@@ -1,0 +1,37 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch()
+const p = await b.newPage({ viewport: { width: 1600, height: 1000 } })
+const errs = []
+p.on('pageerror', e => errs.push('PAGEERROR ' + e.message))
+p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 200)) })
+await p.goto('http://127.0.0.1:3006/#/auth/login', { waitUntil: 'networkidle' })
+await p.waitForTimeout(1200)
+const h = await p.locator('.dv_handler').boundingBox(); const box = await p.locator('.drag_verify').boundingBox()
+await p.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await p.mouse.down()
+for (let i = 1; i <= 20; i++) { await p.mouse.move(h.x + h.width / 2 + ((box.width - h.width + 6) * i) / 20, h.y + h.height / 2); await p.waitForTimeout(12) }
+await p.mouse.up(); await p.waitForTimeout(300)
+await p.locator('button:has-text("登录")').first().click(); await p.waitForTimeout(4000)
+
+// 打开已有配方（深灰 PF26120309094305 对应 id=1）走编辑态
+await p.goto(`http://127.0.0.1:3006/?r=${Date.now()}#/sci/recipe/edit?id=1`)
+await p.waitForTimeout(6000)
+await p.screenshot({ path: '/tmp/r2-top.png' })
+console.log('head:', (await p.locator('.page-sub').innerText()).replace(/\s+/g, ' '))
+console.log('已填:', (await p.locator('.el-tag:has-text("已填")').innerText()).replace(/\s+/g, ' '))
+await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(800)
+await p.screenshot({ path: '/tmp/r2-pigments.png' })
+await p.evaluate(() => { const c = document.querySelectorAll('.el-card'); c[3].scrollIntoView({block:'start'}) }); await p.waitForTimeout(800)
+await p.screenshot({ path: '/tmp/r2-lab.png' })
+await p.evaluate(() => { const c = document.querySelectorAll('.el-card'); c[4].scrollIntoView({block:'start'}) }); await p.waitForTimeout(800)
+await p.screenshot({ path: '/tmp/r2-cmyk.png' })
+// 作废流程
+await p.goto(`http://127.0.0.1:3006/?r=${Date.now()}#/sci/recipe`); await p.waitForTimeout(5000)
+const targetRow = p.locator('.el-table__body tr').filter({ hasNot: p.locator('.el-tag:has-text("作废")') }).first()
+console.log('void target:', (await targetRow.innerText()).replace(/\s+/g, ' ').slice(0, 40))
+await targetRow.locator('button:has-text("作废")').click(); await p.waitForTimeout(800)
+await p.locator('.el-message-box__btns button:has-text("确定")').click(); await p.waitForTimeout(1500)
+console.log('void msg:', await p.locator('.el-message').allInnerTexts())
+console.log('作废后首行:', (await p.locator('.el-table__body tr').first().innerText()).replace(/\s+/g, ' ').slice(0, 110))
+await p.screenshot({ path: '/tmp/r2-after-void.png' })
+console.log('ERRORS:', errs.length ? errs.join('\n') : 'none')
+await b.close()
